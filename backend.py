@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from rag.document_loader import DocumentLoader
 from rag.vector_store import VectorStore
@@ -14,6 +15,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class QuestionRequest(BaseModel):
+    question: str
+
 loader = DocumentLoader()
 docs = loader.load("data/knowledge.txt")
 
@@ -21,7 +25,6 @@ vector_store = VectorStore().create(docs)
 rag = RAGPipeline(vector_store)
 
 @app.post("/ask")
-def ask_question(data: dict):
-    question = data.get("question")
-    answer = rag.ask(question)
+def ask_question(data: QuestionRequest):
+    answer = rag.ask(data.question)
     return {"answer": answer}
